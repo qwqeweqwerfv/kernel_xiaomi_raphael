@@ -1,0 +1,81 @@
+name: build-raphael-evo-battfix
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex libssl-dev libelf-dev device-tree-compiler \
+            clang lld llvm gcc-aarch64-linux-gnu make zip unzip curl cpio perl git
+
+      - name: Toolchain check
+        run: |
+          clang --version
+          ld.lld --version
+          aarch64-linux-gnu-gcc --version | head -1
+
+      - name: Configure
+        run: |
+          make -j"$(nproc)" O=out ARCH=arm64 \
+            CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
+            OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip \
+            CROSS_COMPILE=aarch64-linux-gnu- CLANG_TRIPLE=aarch64-linux-gnu- \
+            raphael_defconfig
+
+      - name: Build Image and dtbs
+        run: |
+          make -j"$(nproc)" O=out ARCH=arm64 \
+            CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
+            OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip \
+            CROSS_COMPILE=aarch64-linux-gnu- CLANG_TRIPLE=aarch64-linux-gnu- \
+            Image dtbs
+
+      - name: Build dtbo image (best effort)
+        run: |
+          make -j"$(nproc)" O=out ARCH=arm64 \
+            CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
+            OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip \
+            CROSS_COMPILE=aarch64-linux-gnu- CLANG_TRIPLE=aarch64-linux-gnu- \
+            arch/arm64/boot/dts/qcom/dtbo.img || true
+
+      - name: Collect artifacts
+        run: |
+          set -e
+          KREL=$(cat out/include/config/kernel.release)
+          echo "kernel release: $KREL"
+          mkdir -p artifact
+          if [ -f out/arch/arm64/boot/Image.gz ]; then
+            cp out/arch/arm64/boot/Image.gz artifact/Image.gz
+          else
+            gzip -9 -c out/arch/arm64/boot/Image > artifact/Image.gz
+          fi
+          ls -l out/arch/arm64/boot/dts/qcom/*.dtb | head -20 || true
+          if [ -f out/arch/arm64/boot/dts/qcom/sm8150-v2.dtb ]; then
+            cp out/arch/arm64/boot/dts/qcom/sm8150-v2.dtb artifact/dtb
+          else
+            find out -name 'sm8150-v2.dtb' -exec cp {} artifact/dtb \;
+          fi
+          if [ -f out/arch/arm64/boot/dts/qcom/dtbo.img ]; then
+            cp out/arch/arm64/boot/dts/qcom/dtbo.img artifact/dtbo.img
+          fi
+          echo "$KREL" > artifact/kernel.release
+          ls -l artifact
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: evo-battfix-build
+          path: artifact
+          compression-level: 0
