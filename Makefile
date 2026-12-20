@@ -763,8 +763,9 @@ ifeq ($(cc-name),clang)
 # Enable hot cold split optimization
 KBUILD_CFLAGS	+= -mllvm -hot-cold-split=true
 # Enable MLGO optimizations for register allocation
-KBUILD_CFLAGS	+= -mllvm -regalloc-enable-advisor=release
-LDFLAGS			+= -mllvm -regalloc-enable-advisor=release
+# Disabled for Ubuntu clang (no release regalloc advisor data)
+# KBUILD_CFLAGS	+= -mllvm -regalloc-enable-advisor=release
+# LDFLAGS			+= -mllvm -regalloc-enable-advisor=release
 endif
 
 # Tell gcc to never replace conditional load with a non-conditional one
