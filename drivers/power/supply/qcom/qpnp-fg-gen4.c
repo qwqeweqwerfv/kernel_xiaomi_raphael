@@ -4492,6 +4492,21 @@ static int fg_psy_get_property(struct power_supply *psy,
 		//Using smooth battery capacity.
 		if (fg->param.batt_soc >= 0 && !chip->rapid_soc_dec_en)
 			pval->intval = fg->param.batt_soc;
+		/* Zundamon-Evo battery SOC workaround: prefer the coulomb-counter
+		 * SOC (CC_SOC_SW, 30-bit fixed point, full scale == 100%) when it
+		 * is readable, instead of the monotonic SOC that can start low.
+		 */
+		{
+			int cc_soc = 0;
+			if (!fg_get_sram_prop(fg, FG_SRAM_CC_SOC_SW, &cc_soc)) {
+				int pct = (int)div_s64((s64)cc_soc * 100, CC_SOC_30BIT);
+				if (pct < 0)
+					pct = 0;
+				if (pct > 100)
+					pct = 100;
+				pval->intval = pct;
+			}
+		}
 		//shutdown delay feature
 		if (chip->dt.shutdown_delay_enable) {
 			if (pval->intval == 0) {
