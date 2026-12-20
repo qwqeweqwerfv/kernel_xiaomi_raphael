@@ -36,7 +36,7 @@ jobs:
       - name: Configure
         run: |
           make -j"$(nproc)" O=out ARCH=arm64 \
-            CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
+            CC=clang LD=ld.lld LD_COMPAT=ld.lld AR=llvm-ar NM=llvm-nm \
             OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip \
             CROSS_COMPILE=aarch64-linux-gnu- CLANG_TRIPLE=aarch64-linux-gnu- \
             raphael_defconfig
@@ -45,7 +45,7 @@ jobs:
         run: |
           set +e
           make -j"$(nproc)" O=out ARCH=arm64 V=1 \
-            CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
+            CC=clang LD=ld.lld LD_COMPAT=ld.lld AR=llvm-ar NM=llvm-nm \
             OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip \
             CROSS_COMPILE=aarch64-linux-gnu- CLANG_TRIPLE=aarch64-linux-gnu- \
             Image dtbs > build.log 2>&1
@@ -59,7 +59,7 @@ jobs:
       - name: Build dtbo image (best effort)
         run: |
           make -j"$(nproc)" O=out ARCH=arm64 \
-            CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
+            CC=clang LD=ld.lld LD_COMPAT=ld.lld AR=llvm-ar NM=llvm-nm \
             OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip \
             CROSS_COMPILE=aarch64-linux-gnu- CLANG_TRIPLE=aarch64-linux-gnu- \
             arch/arm64/boot/dts/qcom/dtbo.img || true
