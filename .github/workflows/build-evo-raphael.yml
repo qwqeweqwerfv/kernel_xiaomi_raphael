@@ -26,6 +26,13 @@ jobs:
           ld.lld --version
           aarch64-linux-gnu-gcc --version | head -1
 
+      - name: Stack protector probe
+        run: |
+          printf 'int x;\n' > /tmp/t.c
+          clang --target=aarch64-linux-gnu -fstack-protector-strong -c /tmp/t.c -o /tmp/t.o && echo PROBE_OK || echo PROBE_FAIL
+          clang --target=aarch64-linux-gnu -Werror -fstack-protector-strong -c /tmp/t.c -o /tmp/t.o && echo PROBE_OK_WERROR || echo PROBE_FAIL_WERROR
+          grep -n 'STACKPROTECTOR' out/.config | head -5 || true
+          clang --print-targets | head -5 || true
       - name: Configure
         run: |
           make -j"$(nproc)" O=out ARCH=arm64 \
